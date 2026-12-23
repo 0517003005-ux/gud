@@ -1,0 +1,31 @@
+name: Build IDCard
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Get Spigot API
+        run: |
+          mvn -B dependency:get -Dtransitive=false \
+            -Dartifact=org.spigotmc:spigot-api:1.12.2-R0.1-SNAPSHOT \
+            -DremoteRepositories=spigot::default::https://hub.spigotmc.org/nexus/content/repositories/snapshots/
+      - name: Compile fix and patch jar
+        run: |
+          API=$(find ~/.m2/repository/org/spigotmc/spigot-api -name '*.jar' | head -n 1)
+          mkdir -p out dist
+          javac --release 8 -cp "$API" -d out IDCardsUtil.java
+          cp IDCard.jar dist/IDCard-fixed.jar
+          jar uf dist/IDCard-fixed.jar -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IDCard-fixed
+          path: dist/IDCard-fixed.jar
